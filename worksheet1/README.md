@@ -3,7 +3,7 @@
 ## Introduction
 This worksheet covers basic x86 (32-bit) assembly using NASM, linked with a small C driver. It includes user input, loops and conditionals, arrays, and building with a Makefile.
 
-**Collaboration and AI use:** I worked individually. I used an AI assistant (Claude) to help check my work and tidy this README. *(Edit this line so it is accurate for you.)*
+**Collaboration and AI use:** I worked individually. AI (Claude) was used in an assisted role, helping me check my work and tidy this README.
 
 ## How programs are built
 Each program defines `asm_main`, which `driver.c` calls from C. The assembly is built with `nasm -f elf` and linked with `driver.o` and `asm_io.o` using `gcc -m32`, since the server is 64-bit but the programs are 32-bit.
