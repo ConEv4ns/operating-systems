@@ -1,6 +1,6 @@
 # Worksheet 2 - Tiny OS (ConnorOS)
 
-**Collaboration and AI use:** I worked individually. I used an AI assistant (Claude) to help debug, check my work and tidy the code comments and this README. *(Edit this line so it is accurate for you.)*
+**Collaboration and AI use:** I worked individually. AI (Claude) was used in an assisted role, helping me debug problems, check my work and tidy the code comments and this README.
 
 ## Building and running
 
@@ -178,7 +178,7 @@ pic_acknowledge(interrupt);
 
 The scan code is read from port `0x60`. The loop checks bit 0 of the status port `0x64` to drain every waiting byte. Key releases have bit 7 set and are ignored. The acknowledgement (end of interrupt) must always be sent, or the PIC never delivers another one. Any CPU exception (vector below 32) prints `CPU EXCEPTION nn` and halts, so a fault shows an error instead of rebooting.
 
-(image-6.png)
+![Typing at the prompt](image-6.png)
 
 ## Task 2 - Input buffer, getc and readline
 
@@ -218,7 +218,9 @@ for (;;) {
 
 `readline(buf, size)` calls `getc` until Enter. It stores at most `size - 1` characters so there is always room for the null terminator, handles backspace only for characters in the current line, so the prompt is never erased, and returns the length.
 
-(image-7.png)(image-8.png)
+![readline test, typing and backspace](image-7.png)
+
+![readline test, result after Enter](image-8.png)
 
 ## Task 3 - Terminal
 
@@ -247,13 +249,17 @@ Empty input prints a new prompt, and an unknown command prints an error and a hi
 
 The console scrolls when output reaches the bottom row, and moves the hardware cursor by writing to the VGA ports `0x3D4` and `0x3D5`.
 
-(image-9.png)
+![Terminal screenshot 1](image-9.png)
 
-(image-10.png)
+![Terminal screenshot 2](image-10.png)
 
-(image-11.png)
-(image-12.png)
-(image-13.png)(image-14.png)
+![Terminal screenshot 3](image-11.png)
+
+![Terminal screenshot 4](image-12.png)
+
+![Terminal screenshot 5](image-13.png)
+
+![Terminal screenshot 6](image-14.png)
 
 ## Testing
 
