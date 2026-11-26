@@ -1,31 +1,20 @@
-all: task1 task1_2 task2_1 task2_2 task2_3
+SRC = src
+PROGS = task1 task1_2 task2_1 task2_2 task2_3
+BINS = $(addprefix $(SRC)/,$(PROGS))
 
-task1:
-	cd src && nasm -f elf task1.asm -o task1.o
-	cd src && nasm -f elf asm_io.asm -o asm_io.o
-	cd src && gcc -m32 -c driver.c -o driver.o
-	cd src && gcc -m32 driver.o task1.o asm_io.o -o task1
+all: $(BINS)
 
-task1_2:
-	cd src && nasm -f elf task1_2.asm -o task1_2.o
-	cd src && nasm -f elf asm_io.asm -o asm_io.o
-	cd src && gcc -m32 -c driver.c -o driver.o
-	cd src && gcc -m32 driver.o task1_2.o asm_io.o -o task1_2
+$(BINS): $(SRC)/%: $(SRC)/%.o $(SRC)/driver.o $(SRC)/asm_io.o
+	gcc -m32 $^ -o $@
 
-task2_1:
-	cd src && nasm -f elf task2_1.asm -o task2_1.o
-	cd src && nasm -f elf asm_io.asm -o asm_io.o
-	cd src && gcc -m32 -c driver.c -o driver.o
-	cd src && gcc -m32 driver.o task2_1.o asm_io.o -o task2_1
+$(SRC)/%.o: $(SRC)/%.asm $(SRC)/asm_io.inc
+	nasm -f elf -i $(SRC)/ $< -o $@
 
-task2_2:
-	cd src && nasm -f elf task2_2.asm -o task2_2.o
-	cd src && nasm -f elf asm_io.asm -o asm_io.o
-	cd src && gcc -m32 -c driver.c -o driver.o
-	cd src && gcc -m32 driver.o task2_2.o asm_io.o -o task2_2
+$(SRC)/driver.o: $(SRC)/driver.c
+	gcc -m32 -c $< -o $@
 
-task2_3:
-	cd src && nasm -f elf task2_3.asm -o task2_3.o
-	cd src && nasm -f elf asm_io.asm -o asm_io.o
-	cd src && gcc -m32 -c driver.c -o driver.o
-	cd src && gcc -m32 driver.o task2_3.o asm_io.o -o task2_3
+clean:
+	rm -f $(SRC)/*.o $(BINS)
+
+.SECONDARY:
+.PHONY: all clean

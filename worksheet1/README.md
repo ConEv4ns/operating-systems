@@ -1,117 +1,127 @@
-Worksheet 1 - An Echo of Assembler
-Introduction
-This worksheet introduced basic x86 assembly programming using NASM. The tasks covered linking assembly with C, handling user input, loops and conditionals, array processing, and build automation using Makefiles.
+# Worksheet 1 - An Echo of Assembler
 
-Task 1
-Task 1.1 - Adding Two Integers
-This program stores two integers in memory, adds them together, and displays the result using the provided print_int function.
+## Introduction
+This worksheet covers basic x86 (32-bit) assembly using NASM, linked with a small C driver. It includes user input, loops and conditionals, arrays, and building with a Makefile.
 
-Code Snippet
+**Collaboration and AI use:** I worked individually. I used an AI assistant (Claude) to help check my work and tidy this README. *(Edit this line so it is accurate for you.)*
+
+## How programs are built
+Each program defines `asm_main`, which `driver.c` calls from C. The assembly is built with `nasm -f elf` and linked with `driver.o` and `asm_io.o` using `gcc -m32`, since the server is 64-bit but the programs are 32-bit.
+
+```
+nasm -f elf task1.asm -o task1.o
+nasm -f elf asm_io.asm -o asm_io.o
+gcc -m32 -c driver.c -o driver.o
+gcc -m32 driver.o task1.o asm_io.o -o task1
+```
+
+---
+
+## Task 1
+
+### Task 1.1 - Adding two integers
+Two integers stored in global memory are added and the result is printed with `print_int`.
+
+```nasm
 mov eax, [integer1]
 add eax, [integer2]
 mov [result], eax
-![alt text](image.png)
+```
 
-![alt text](image-2.png)
+![Task 1.1 source](image.png)
 
-Explanation
-The values stored in integer1 and integer2 are loaded into registers, added together, and the result is printed to the console.
+![Task 1.1 output](image-2.png)
 
-Task 1.2 - User Input and Summation
-This program prompts the user for two integers, stores them in memory, calculates their sum, and displays the result.
+**How it works:** `integer1` and `integer2` live in `.data`. The square brackets load the value at that address rather than the address itself. The sum is stored in `result` in `.bss`, then loaded into `eax` for `print_int`. Every program wraps its body in `enter 0,0` / `pusha` and `popa` / `leave` / `ret`, so the C caller's registers and stack frame are preserved.
 
-Code Snippet
+### Task 1.2 - User input and summation
+Two integers are read from the user, added, and printed.
+
+```nasm
 call read_int
 mov [integer1], eax
 
 call read_int
 mov [integer2], eax
+```
 
-[alt text](image-1.png)
+![Task 1.2 source](image-1.png)
 
-![alt text](image-3.png)
+![Task 1.2 output](image-3.png)
 
-Explanation
-The program reads two integers from the user, adds them together, and displays the result.
+**How it works:** `read_int` returns the number in `eax` (cdecl calling convention), so each result is stored straight into memory.
 
-Task 2
-Task 2.1 - Looping and Validation
-This program asks the user for a number and checks whether it falls within the valid range of 50 to 100.
+---
 
-If valid, a welcome message is printed repeatedly. Otherwise, an error message is displayed.
+## Task 2
 
-Code Snippet
+### Task 2.1 - Name, loop and validation
+The program asks for the user's name and a number. If the number is greater than 50 and less than 100, it prints a welcome message that many times; otherwise it prints an error.
+
+```nasm
 cmp eax, 50
-jl invalid
+jle invalid
 
 cmp eax, 100
-jg invalid
+jge invalid
+```
 
-![alt text](image-8.png)
+![Task 2.1 valid input](image-8.png)
 
-![alt text](image-4.png)
+![Task 2.1 too low](image-4.png)
 
-![alt text](image-5.png)
+![Task 2.1 too high](image-5.png)
 
-![alt text](image-6.png)
+![Task 2.1 boundary value](image-6.png)
 
-Explanation
-Conditional jumps are used to implement the range checks before entering the loop that prints the welcome message.
+**How it works:** the name is read one character at a time with `read_char` until a newline, then null-terminated so `print_string` can print it. Compare-and-jump instructions test the range before the loop. The `loop` instruction decrements `ecx` and jumps back while it is non-zero, so `ecx` holds the repeat count.
 
-Task 2.2 - Array Summation
-This program creates an array containing the numbers 1 to 100 and then sums all values.
+### Task 2.2 - Array summation
+An array of 100 elements is filled with 1 to 100 and then summed.
 
-Code Snippet
+```nasm
 mov [array + ecx*4], eax
+```
 
-![alt text](image-9.png)
+![Task 2.2 source](image-9.png)
 
-![alt text](image-7.png)
+![Task 2.2 output](image-7.png)
 
-Explanation
-One loop is usedto populate the array and a secondloop is*used to sum all values.
+**How it works:** one loop fills the array and a second adds each element into `ebx`. Each element is a 4-byte dword, so the index in `ecx` is multiplied by 4. The expected result is 5050.
 
-*xpected result:
+### Task 2.3 - Summing a selected range
+The user enters a start and an end position. The program checks that `1 <= start <= end <= 100` and prints the sum of that range.
 
-5050
-Task2.3 - Summing a Selected Range
-This program extends Task2.2 by allowing the user to specif**a start position and end position. Only values within the selected r*nge are summed.
+```nasm
+mov eax, [start]
+cmp eax, 1
+jl invalid
 
-Code*Snippet
-add ebx,*[array + ecx*4]
-Screenshot
-![alt text](image-10.png)
+cmp eax, [finish]
+jg invalid
+```
 
-Explanation
-The user provides a range and the program calculates the sum of only those values.
+![Task 2.3 output](image-10.png)
 
-Task 3
-Makefile
-A Makefile was created to automate compilation and linking.
+**How it works:** the 1-based positions are converted to array indexes by subtracting 1. The loop adds `array[ecx]` while `ecx <= edx`. Invalid ranges jump to an error message before any array access, so the program never reads outside the array.
 
-Example Command
+---
+
+## Task 3 - Makefile
+A Makefile in the repo root builds every program, with `all` as the default target.
+
+```
 make
-Screenshot
-![alt text](image-11.png)
+```
 
-Explanation
-The Makefile contains targets for:
+![Makefile build](image-11.png)
 
-task1
-task1_2
-task2_1
-task2_2
-task2_3
-The default target all builds every executable.
+The Makefile has targets for `task1`, `task1_2`, `task2_1`, `task2_2` and `task2_3`. Running `make` a second time rebuilds nothing, because make only rebuilds files whose sources have changed.
 
-Reflection
-Through this worksheet I learned:
-
-Basic NASM syntax
-Using registers and memory
-Calling C functions from assembly
-Reading and displaying user input
-Implementing loops and conditionals
-Working with arrays in assembly
-Linking C and assembly code together
-Building programs using Makefiles ``
+## Reflection
+- NASM syntax and the `.data`, `.bss` and `.text` segments
+- Registers versus memory operands
+- Calling convention: C calls `asm_main`, and assembly calls the I/O library
+- Loops and conditionals using `cmp`, conditional jumps and `loop`
+- Indexing arrays in assembly
+- Automating builds with make

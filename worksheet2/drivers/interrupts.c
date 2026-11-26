@@ -1,77 +1,69 @@
 #include "interrupts.h"
 #include "pic.h"
 #include "io.h"
-#include "frame_buffer.h"
+#include "console.h"
+#include "input.h"
 #include "keyboard.h"
 
-#define INTERRUPTS_DESCRIPTOR_COUNT 256
+#define IDT_COUNT 256
+#define STUB_COUNT 48
 #define INTERRUPTS_KEYBOARD 33
 
-struct IDTDescriptor idt_descriptors[INTERRUPTS_DESCRIPTOR_COUNT];
-struct IDT idt;
+static struct IDTDescriptor idt_descriptors[IDT_COUNT];
+static struct IDT idt;
+static char exception_msg[] = "\nCPU EXCEPTION 00\n";
 
-void interrupts_init_descriptor(s32int index, u32int address)
+static void interrupts_init_descriptor(u32int index, u32int address, u16int selector)
 {
-    idt_descriptors[index].offset_high =
-        (address >> 16) & 0xFFFF;
-
-    idt_descriptors[index].offset_low =
-        address & 0xFFFF;
-
-    idt_descriptors[index].segment_selector = 0x08;
-
-    idt_descriptors[index].reserved = 0x00;
-
-    idt_descriptors[index].type_and_attr =
-        (0x01 << 7) | 0x0E;
+    idt_descriptors[index].offset_low = address & 0xFFFF;
+    idt_descriptors[index].segment_selector = selector;
+    idt_descriptors[index].reserved = 0;
+    idt_descriptors[index].type_and_attr = 0x8E;
+    idt_descriptors[index].offset_high = (address >> 16) & 0xFFFF;
 }
 
-void interrupts_install_idt()
+void interrupts_install_idt(void)
 {
-    interrupts_init_descriptor(
-        INTERRUPTS_KEYBOARD,
-        (u32int) interrupt_handler_33);
+    u16int cs;
+    u32int i;
+
+    asm volatile("mov %%cs, %0" : "=r"(cs));
+
+    for (i = 0; i < STUB_COUNT; i++) {
+        interrupts_init_descriptor(i, interrupt_stub_table[i], cs);
+    }
 
     idt.address = (u32int)&idt_descriptors;
-    idt.size =
-        sizeof(struct IDTDescriptor) *
-        INTERRUPTS_DESCRIPTOR_COUNT;
-
+    idt.size = sizeof(idt_descriptors) - 1;
     load_idt((u32int)&idt);
 
     pic_remap(PIC_1_OFFSET, PIC_2_OFFSET);
+
+    while (inb(0x64) & 1) {
+        inb(0x60);
+    }
 }
 
-void interrupt_handler(
-    struct cpu_state cpu,
-    u32int interrupt,
-    struct stack_state stack)
+void interrupt_handler(u32int interrupt)
 {
-    u8int input;
-    u8int ascii;
-
-    (void)cpu;
-    (void)stack;
-
-    switch(interrupt)
-    {
-        case INTERRUPTS_KEYBOARD:
-
-            input = keyboard_read_scan_code();
-
-            ascii =
-                keyboard_scan_code_to_ascii(input);
-
-            if(ascii != 0)
-            {
-                fb_write_char(ascii);
-            }
-
-            pic_acknowledge(interrupt);
-
-            break;
-
-        default:
-            break;
+    if (interrupt < 32) {
+        exception_msg[15] = '0' + (interrupt / 10);
+        exception_msg[16] = '0' + (interrupt % 10);
+        console_puts(exception_msg);
+        for (;;) {
+            asm volatile("cli; hlt");
+        }
     }
+
+    if (interrupt == INTERRUPTS_KEYBOARD) {
+        while (inb(0x64) & 1) {
+            u8int scan_code = keyboard_read_scan_code();
+            u8int ascii = keyboard_scan_code_to_ascii(scan_code);
+            if (ascii != 0) {
+                input_push((char)ascii);
+            }
+        }
+    }
+
+    pic_acknowledge(interrupt);
 }

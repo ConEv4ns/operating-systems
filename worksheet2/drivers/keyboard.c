@@ -1,8 +1,16 @@
-#include "types.h"
-#include "io.h"
 #include "keyboard.h"
+#include "io.h"
 
 #define KEYBOARD_DATA_PORT 0x60
+
+static const char scan_code_map[KEYBOARD_MAX_ASCII + 1] = {
+    0, 0, '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '=', '\b', 0,
+    'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '[', ']', '\n', 0, 'a', 's',
+    'd', 'f', 'g', 'h', 'j', 'k', 'l', ';', '\'', '`', 0, '\\', 'z', 'x', 'c', 'v',
+    'b', 'n', 'm', ',', '.', '/', 0, '*', 0, ' ', 0, 0, 0, 0, 0, 0,
+    0, 0, 0, 0, 0, 0, 0, '7', '8', '9', '-', '4', '5', '6', '+', '1',
+    '2', '3', '0', '.'
+};
 
 u8int keyboard_read_scan_code(void)
 {
@@ -11,45 +19,8 @@ u8int keyboard_read_scan_code(void)
 
 u8int keyboard_scan_code_to_ascii(u8int scan_code)
 {
-    if (scan_code & 0x80)
-    {
+    if ((scan_code & 0x80) || scan_code > KEYBOARD_MAX_ASCII) {
         return 0;
     }
-
-    switch(scan_code)
-    {
-        case 0x1E: return 'a';
-        case 0x30: return 'b';
-        case 0x2E: return 'c';
-        case 0x20: return 'd';
-        case 0x12: return 'e';
-        case 0x21: return 'f';
-        case 0x22: return 'g';
-        case 0x23: return 'h';
-        case 0x17: return 'i';
-        case 0x24: return 'j';
-        case 0x25: return 'k';
-        case 0x26: return 'l';
-        case 0x32: return 'm';
-        case 0x31: return 'n';
-        case 0x18: return 'o';
-        case 0x19: return 'p';
-        case 0x10: return 'q';
-        case 0x13: return 'r';
-        case 0x1F: return 's';
-        case 0x14: return 't';
-        case 0x16: return 'u';
-        case 0x2F: return 'v';
-        case 0x11: return 'w';
-        case 0x2D: return 'x';
-        case 0x15: return 'y';
-        case 0x2C: return 'z';
-
-        case 0x39: return ' ';
-        case 0x1C: return '\n';
-        case 0x0E: return '\b';
-
-        default:
-            return 0;
-    }
+    return scan_code_map[scan_code];
 }

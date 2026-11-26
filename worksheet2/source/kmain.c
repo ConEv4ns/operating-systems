@@ -1,36 +1,15 @@
-#include "../drivers/frame_buffer.h"
+#include "../drivers/console.h"
 #include "../drivers/interrupts.h"
-
-int sum_of_three(int a, int b, int c)
-{
-    return a + b + c;
-}
-
-int multiply(int a, int b)
-{
-    return a * b;
-}
-
-int subtract(int a, int b)
-{
-    return a - b;
-}
+#include "../drivers/terminal.h"
 
 void kmain(void)
 {
-    fb_clear();
-
-    fb_set_colour(0x0A);
-
-    fb_move(10, 5);
-    fb_write_string("ConnorOS");
-
-    fb_move(10, 7);
-    fb_write_string("Keyboard Interrupt Test");
+    console_clear();
+    console_puts("ConnorOS\n");
+    console_puts("Type 'help' for a list of commands.\n\n");
 
     interrupts_install_idt();
+    asm volatile("sti");
 
-    while (1)
-    {
-    }
+    terminal_run();
 }
