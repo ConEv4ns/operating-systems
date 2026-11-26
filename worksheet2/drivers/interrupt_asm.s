@@ -2,6 +2,9 @@ extern interrupt_handler
 
 section .text
 
+; Every vector gets a small stub that pushes the same layout, then jumps to
+; common_interrupt_handler. The CPU only pushes an error code for some
+; exceptions, so the others push a dummy 0 to keep the stack uniform.
 %macro no_error_code_interrupt_handler 1
 global interrupt_handler_%1
 interrupt_handler_%1:
@@ -19,12 +22,12 @@ interrupt_handler_%1:
 
 common_interrupt_handler:
     pusha
-    cld
-    push dword [esp + 32]
+    cld                         ; C code expects the direction flag clear
+    push dword [esp + 32]       ; pusha stored 8 registers (32 bytes), so this is the interrupt number
     call interrupt_handler
     add esp, 4
     popa
-    add esp, 8
+    add esp, 8                  ; drop the interrupt number and error code
     iretd
 
 no_error_code_interrupt_handler 0
@@ -78,6 +81,7 @@ no_error_code_interrupt_handler 47
 
 section .data
 
+; the C code uses this table to fill in the IDT
 global interrupt_stub_table
 interrupt_stub_table:
     dd interrupt_handler_0

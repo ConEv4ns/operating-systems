@@ -5,6 +5,7 @@ char *fb = (char *)0xB8000;
 unsigned int fb_index = 0;
 char fb_colour = 0x0F;
 
+/* each cell is two bytes: the character, then its colour attribute */
 void fb_write_char(char c)
 {
     fb[fb_index++] = c;
@@ -60,6 +61,7 @@ void fb_write_int(int num)
         num /= 10;
     }
 
+    /* digits were produced least significant first, so print them backwards */
     while (i > 0)
     {
         fb_write_char(buffer[--i]);

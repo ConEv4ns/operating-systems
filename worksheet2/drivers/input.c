@@ -3,11 +3,16 @@
 
 #define INPUT_BUFFER_SIZE 256
 
-/* head is only written by the interrupt handler, tail only by getc, so no lock is needed */
+/*
+ * Circular buffer. head is only written by the interrupt handler and tail
+ * only by getc, so the two sides never write the same variable.
+ * One slot is left empty so that full and empty can be told apart.
+ */
 static volatile char buffer[INPUT_BUFFER_SIZE];
 static volatile u32int head;
 static volatile u32int tail;
 
+/* called from the keyboard interrupt; drops the character if the buffer is full */
 void input_push(char c)
 {
     u32int next = (head + 1) % INPUT_BUFFER_SIZE;
@@ -19,6 +24,7 @@ void input_push(char c)
     head = next;
 }
 
+/* blocks until a character is available */
 char getc(void)
 {
     char c;
@@ -28,7 +34,7 @@ char getc(void)
         if (head != tail) {
             break;
         }
-        /* sti takes effect after the next instruction, so no wakeup is lost before hlt */
+        /* sti only takes effect after the next instruction, so no interrupt slips in before hlt */
         asm volatile("sti; hlt");
     }
 
@@ -38,6 +44,7 @@ char getc(void)
     return c;
 }
 
+/* reads up to size - 1 characters, echoing them; returns the line length */
 u32int readline(char *buf, u32int size)
 {
     u32int len = 0;
@@ -56,6 +63,7 @@ u32int readline(char *buf, u32int size)
         }
 
         if (c == '\b') {
+            /* only erase characters typed in this line, never the prompt */
             if (len > 0) {
                 len--;
                 console_putc('\b');

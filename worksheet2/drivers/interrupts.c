@@ -18,7 +18,7 @@ static void interrupts_init_descriptor(u32int index, u32int address, u16int sele
     idt_descriptors[index].offset_low = address & 0xFFFF;
     idt_descriptors[index].segment_selector = selector;
     idt_descriptors[index].reserved = 0;
-    idt_descriptors[index].type_and_attr = 0x8E;
+    idt_descriptors[index].type_and_attr = 0x8E;    /* present, ring 0, 32-bit interrupt gate */
     idt_descriptors[index].offset_high = (address >> 16) & 0xFFFF;
 }
 
@@ -27,6 +27,7 @@ void interrupts_install_idt(void)
     u16int cs;
     u32int i;
 
+    /* use the code segment GRUB set up instead of assuming 0x08 */
     asm volatile("mov %%cs, %0" : "=r"(cs));
 
     for (i = 0; i < STUB_COUNT; i++) {
@@ -39,6 +40,7 @@ void interrupts_install_idt(void)
 
     pic_remap(PIC_1_OFFSET, PIC_2_OFFSET);
 
+    /* discard stale bytes, a full output buffer stops further keyboard interrupts */
     while (inb(0x64) & 1) {
         inb(0x60);
     }
@@ -46,6 +48,7 @@ void interrupts_install_idt(void)
 
 void interrupt_handler(u32int interrupt)
 {
+    /* CPU exceptions: show the number and stop instead of rebooting */
     if (interrupt < 32) {
         exception_msg[15] = '0' + (interrupt / 10);
         exception_msg[16] = '0' + (interrupt % 10);
@@ -56,6 +59,7 @@ void interrupt_handler(u32int interrupt)
     }
 
     if (interrupt == INTERRUPTS_KEYBOARD) {
+        /* status port bit 0 says a byte is waiting */
         while (inb(0x64) & 1) {
             u8int scan_code = keyboard_read_scan_code();
             u8int ascii = keyboard_scan_code_to_ascii(scan_code);

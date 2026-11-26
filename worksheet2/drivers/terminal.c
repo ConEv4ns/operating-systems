@@ -78,6 +78,7 @@ static void cmd_shutdown(char *args)
     }
 }
 
+/* splits the line in place: the first word is the command, the rest is its arguments */
 static void execute(char *line)
 {
     char *args;
@@ -95,7 +96,7 @@ static void execute(char *line)
         args++;
     }
     if (*args) {
-        *args = 0;
+        *args = 0;              /* terminate the command word */
         args++;
         while (*args == ' ') {
             args++;
